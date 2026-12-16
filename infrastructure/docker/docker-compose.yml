@@ -1,5 +1,3 @@
-version: '3.9'
-
 networks:
   stacksift-net:
     driver: bridge
@@ -30,6 +28,8 @@ services:
   # ──────────────────────────────────────────────
   postgres:
     image: stacksift-postgres:local
+    # Never pull this name from Docker Hub — it is built locally (see `build:`).
+    pull_policy: never
     container_name: stacksift-postgres
     restart: unless-stopped
     build:
@@ -356,7 +356,9 @@ services:
   # API: 9000, Console UI: 9001
   # ──────────────────────────────────────────────
   minio:
-    image: minio/minio:latest
+    # minio/minio was removed from Docker Hub (Sep 2026). pgsty/minio is a
+    # public drop-in (same `minio` binary + MINIO_ROOT_* env) with a pinned tag.
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
     container_name: stacksift-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -380,7 +382,9 @@ services:
   # Exits 0 on success. stacksift-pg-backup is the pgBackRest repo bucket
   # used by the postgres container; without it, archive_command crashes.
   minio-init:
-    image: minio/mc:latest
+    # minio/mc was removed from Docker Hub (Sep 2026). pgsty/mc is a public
+    # client image with the same `mc` CLI (alias/mb) used below.
+    image: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
     container_name: stacksift-minio-init
     depends_on:
       minio:
@@ -468,6 +472,7 @@ services:
   # ──────────────────────────────────────────────
   pgbackrest-init:
     image: stacksift-postgres:local
+    pull_policy: never
     container_name: stacksift-pgbackrest-init
     profiles: ["pgbackrest-init"]
     build:
@@ -514,6 +519,7 @@ services:
   # ──────────────────────────────────────────────
   migrate:
     image: stacksift-migrator:local
+    pull_policy: never
     container_name: stacksift-migrate
     profiles: ["migrate"]
     build:
@@ -539,6 +545,7 @@ services:
   # ──────────────────────────────────────────────
   api:
     image: stacksift-api:local
+    pull_policy: never
     container_name: stacksift-api
     restart: unless-stopped
     build:
@@ -621,6 +628,7 @@ services:
   # ──────────────────────────────────────────────
   frontend:
     image: stacksift-frontend:local
+    pull_policy: never
     container_name: stacksift-frontend
     restart: unless-stopped
     build:
@@ -669,6 +677,7 @@ services:
   # ──────────────────────────────────────────────
   marketing:
     image: stacksift-marketing:local
+    pull_policy: never
     container_name: stacksift-marketing
     restart: unless-stopped
     build:
