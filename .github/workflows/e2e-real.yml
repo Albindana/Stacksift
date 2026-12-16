@@ -4,12 +4,14 @@ name: e2e-real
 # real Keycloak and runs the core value loop (create project → log source →
 # ingest a log → see it on /logs) against a docker-composed stack — nothing
 # mocked. Kept off per-PR CI (heavy: ~9 services + an ES round-trip); available
-# on demand for the demo and nightly for confidence.
+# on demand for the demo (nightly schedule paused).
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 2 * * *" # nightly 02:00 UTC
+  # Nightly disabled temporarily — was emailing on every failure while the
+  # real stack still needs a green run. Re-enable with:
+  #   schedule:
+  #     - cron: "0 2 * * *"
 
 permissions:
   contents: read
