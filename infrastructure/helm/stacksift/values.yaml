@@ -139,8 +139,8 @@ rabbitmq:
     limits:   { memory: 512Mi }
 
 minio:
-  image: minio/minio:latest
-  mcImage: minio/mc:latest
+  image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+  mcImage: pgsty/mc:RELEASE.2026-12-07T07-00-00Z
   storage: 15Gi
   storageClass: longhorn
   publicIngress: true     # files.dmdailydeals.com (presigned download URLs are browser-fetched)

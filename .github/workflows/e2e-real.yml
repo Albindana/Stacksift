@@ -26,18 +26,31 @@ jobs:
       # Compose Postgres defaults (infrastructure/docker/.env.example).
       POSTGRES_USER: stacksift
       POSTGRES_DB: stacksift
+      # Production-style images only — skip docker-compose.override.yml
+      # (hot-reload bind mounts). Paths are relative to infrastructure/docker.
+      COMPOSE_FILE: docker-compose.yml
+      GIT_SHA: ${{ github.sha }}
+      BUILD_DATE: ${{ github.event.repository.updated_at }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Build locally named application images
+        working-directory: infrastructure/docker
+        run: docker compose build postgres api frontend migrate
+
       - name: Bring up the composed stack (real auth, no mocks)
         working-directory: infrastructure/docker
+        # Do not list minio-init here: it is a one-shot. `api` already
+        # depends_on it with service_completed_successfully, so Compose
+        # still creates the buckets before the API starts.
+        # --wait-timeout must cover Keycloak (start_period 60s + retries).
         run: |
-          docker compose up -d --wait \
-            postgres elasticsearch redis rabbitmq keycloak minio minio-init api frontend
+          docker compose up -d --wait --wait-timeout 600 \
+            postgres elasticsearch redis rabbitmq keycloak minio api frontend
 
       - name: Apply database migrations
         working-directory: infrastructure/docker
-        run: docker compose --profile migrate run --rm migrate
+        run: docker compose --profile migrate run --rm --no-build migrate
 
       - name: Seed the e2e fixture (Keycloak user + app DB rows)
         env:
@@ -77,7 +90,9 @@ jobs:
       - name: Dump stack logs on failure
         if: failure()
         working-directory: infrastructure/docker
-        run: docker compose logs --no-color --tail 200 api frontend keycloak elasticsearch
+        run: |
+          docker compose logs --no-color --tail 200 \
+            api frontend keycloak elasticsearch postgres minio minio-init
 
       - name: Upload Playwright report
         if: always()
